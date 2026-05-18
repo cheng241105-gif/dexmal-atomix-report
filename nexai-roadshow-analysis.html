@@ -1,0 +1,740 @@
+<html lang="zh-CN"><head></head><body>import re
+
+html_template = """
+
+
+<meta charset="utf-8">
+<title>NEXAI 路演纪要与实地考察准备</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/cn-fontsource-yozai-regular/font.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/* viewport-scale.css */
+html, body { margin: 0; padding: 0; height: 100%; overflow-x: hidden; }
+html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+body { background: #1a1a1a; font-family: "Space Grotesk", "Noto Sans SC", sans-serif; color: #111827; }
+
+.slide {
+    width: 100vw; height: 100vh; height: 100dvh;
+    scroll-snap-align: start; position: relative; display: flex;
+    align-items: center; justify-content: center;
+}
+
+.slide-inner {
+    width: 1280px; height: 720px; box-sizing: border-box; flex-shrink: 0;
+    position: relative; transform-origin: center center;
+    display: flex; flex-direction: column;
+    padding: 56px 72px; background: #fdfbf7; overflow: hidden;
+}
+
+.slide-inner::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    z-index: 10;
+}
+
+.slide-content { flex: 1; display: flex; flex-direction: column; position: relative; z-index: 20; }
+
+.nav-dots {
+    position: fixed; right: 24px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 10px; z-index: 100;
+}
+.dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: rgba(255,255,255,0.3); cursor: pointer; transition: all 0.3s;
+}
+.dot.active { background: #fff; transform: scale(1.3); }
+
+.keyboard-hint {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    font-size: 13px; color: rgba(255,255,255,0.5); z-index: 100;
+    transition: opacity 0.5s; pointer-events: none;
+    font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+}
+
+@media (max-width: 767px) {
+    html { scroll-snap-type: none; }
+    .slide { height: auto; min-height: 100svh; overflow: visible; scroll-snap-align: none; }
+    .slide-inner { width: 100% !important; height: auto !important; min-height: 100svh; transform: none !important; padding: clamp(20px, 5vw, 40px); }
+    .nav-dots { display: none; }
+}
+
+/* Animations */
+.reveal { opacity: 0; transform: translateY(30px); transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+.reveal:nth-child(1) { transition-delay: 0.1s; }
+.reveal:nth-child(2) { transition-delay: 0.2s; }
+.reveal:nth-child(3) { transition-delay: 0.3s; }
+.reveal:nth-child(4) { transition-delay: 0.4s; }
+.reveal:nth-child(5) { transition-delay: 0.5s; }
+
+/* Theme Styles */
+em { font-style: normal; position: relative; white-space: nowrap; z-index: 0; }
+em::after {
+    content: ''; position: absolute; left: -2%; right: -2%; bottom: 2px; height: 40%;
+    background: rgba(253, 224, 71, 0.6); z-index: -1; transform: rotate(-1deg);
+}
+
+.underline { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: #2563eb; }
+.underline-thin { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+.handwritten { font-family: "Caveat", "Yozai", cursive; font-size: 32px; color: #2563eb; line-height: 1.4; transform: rotate(-2deg); }
+.scribble { font-family: "Caveat", "Yozai", cursive; font-size: 24px; color: #6b7280; transform: rotate(-1deg); }
+
+/* Unified Image Filter (统一风格滤镜) */
+/* Apply a cohesive slightly muted tech-blue/contrast look to all content images */
+.image-wrapper { width: 100%; height: 100%; position: relative; border-radius: 8px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+.image-wrapper img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(20%) contrast(1.1) brightness(0.95); transition: filter 0.3s; }
+.image-wrapper::after { content: ''; position: absolute; inset: 0; background: rgba(37, 99, 235, 0.15); mix-blend-mode: color-burn; pointer-events: none; }
+
+/* Global background filter overlay for Section slides */
+.s-sec .overlay { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(30, 58, 138, 0.85), rgba(17, 24, 39, 0.95)); z-index: 1; mix-blend-mode: multiply; }
+
+/* Slide Specific Layouts */
+/* Top Lockup */
+.top { display: flex; justify-content: space-between; font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 32px; border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; }
+.top .lockup { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #111827; }
+.top .meta { display: flex; gap: 24px; color: #6b7280; }
+.top svg { width: 24px; height: 12px; }
+
+/* Footer */
+.footer { position: absolute; bottom: 32px; left: 72px; right: 72px; display: flex; justify-content: space-between; font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 12px; color: #9ca3af; text-transform: uppercase; z-index: 20; }
+
+h1 { font-size: 72px; font-weight: 700; line-height: 1.1; margin: 0; letter-spacing: -1px; }
+h2 { font-size: 48px; font-weight: 600; line-height: 1.2; margin: 0 0 16px 0; letter-spacing: -0.5px; }
+h3 { font-size: 24px; font-weight: 600; margin: 0 0 12px 0; }
+p { font-size: 18px; line-height: 1.6; margin: 0 0 16px 0; color: #374151; }
+ul { margin: 0 0 16px 24px; padding: 0; font-size: 16px; line-height: 1.6; color: #374151; }
+li { margin-bottom: 8px; }
+
+/* Split Layouts (for content slides) */
+.split { display: flex; gap: 40px; height: 100%; }
+.left-col { flex: 1.2; display: flex; flex-direction: column; }
+.right-col { flex: 1; position: relative; }
+.right-col.image-filled { height: 100%; max-height: 520px; }
+
+/* Cover Slide */
+.s-cover .slide-inner { padding: 0; flex-direction: row; }
+.s-cover .left-pane { flex: 1.2; padding: 60px 72px; display: flex; flex-direction: column; justify-content: center; position: relative; z-index: 2; }
+.s-cover .right-pane { flex: 1; background: url('resources/images/image_w1376_h768_cover_chip.png') center/cover; position: relative; filter: grayscale(20%) contrast(1.1) brightness(0.9); }
+.s-cover .right-pane::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, #fdfbf7 0%, transparent 50%); z-index: 1;}
+.s-cover .right-pane::before { content: ''; position: absolute; inset: 0; background: rgba(37, 99, 235, 0.15); mix-blend-mode: color-burn; pointer-events: none; z-index: 2;}
+.s-cover .super { font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 16px; text-transform: uppercase; letter-spacing: 2px; color: #6b7280; margin-bottom: 24px; }
+.s-cover .row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 60px; border-top: 2px solid #111827; padding-top: 24px; }
+.s-cover .who { font-size: 20px; font-weight: 500; }
+.s-cover .who small { display: block; font-size: 14px; color: #6b7280; margin-top: 8px; }
+.s-cover .date { font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 18px; }
+.s-cover .handwritten { position: absolute; right: -80px; top: 100px; width: 260px; z-index: 10; }
+.pin-1 { position: absolute; width: 140px; top: 40px; left: 40px; color: #9ca3af; transform: rotate(15deg); z-index: 15; }
+
+/* Agenda Slide */
+.s-agenda .list { display: flex; flex-direction: column; gap: 0; margin-top: 24px; }
+.s-agenda .row-item { display: flex; align-items: center; padding: 16px 0; border-bottom: 1px solid #e5e7eb; position: relative; }
+.s-agenda .num { font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 20px; width: 60px; color: #9ca3af; }
+.s-agenda .lab { font-size: 24px; font-weight: 500; flex: 1; }
+.s-agenda .meta-label { font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 15px; color: #6b7280; }
+
+/* Notes / Principles Slide */
+.s-notes .split .left-col { flex: 1.1; justify-content: center; padding-right: 20px;}
+.s-notes .split .right-col { flex: 0.9; }
+.s-notes .sub { font-size: 20px; color: #4b5563; line-height: 1.5; margin-bottom: 32px; }
+.s-notes .grid { display: flex; flex-direction: column; gap: 16px; }
+.s-notes .card { background: #fff; padding: 20px 24px; border: 1px solid #e5e7eb; position: relative; border-left: 4px solid #2563eb; }
+.s-notes .card .num { font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 13px; text-transform: uppercase; color: #6b7280; display: block; margin-bottom: 8px; }
+.s-notes .card h3 { margin-bottom: 8px; font-size: 20px; }
+.s-notes .card p { margin-bottom: 0; font-size: 15px; }
+
+/* Section Divider (Theme Pages) */
+.s-sec .slide-inner { 
+    background-size: cover !important;
+    background-position: center !important;
+    align-items: center; justify-content: center; text-align: center; color: #fff; 
+    padding: 0; filter: grayscale(10%) contrast(1.1);
+}
+.s-sec .content-wrapper { position: relative; z-index: 2; padding: 60px; }
+.s-sec .marker { font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 16px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 24px; color: rgba(255,255,255,0.7); border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 24px; display: inline-block; }
+.s-sec .label { font-size: 28px; margin-bottom: 32px; font-weight: 500; color: #93c5fd; }
+.s-sec h2 { font-size: 64px; margin-bottom: 32px; color: #fff; }
+.s-sec em { color: #fff; }
+.s-sec em::after { background: rgba(37, 99, 235, 0.6); }
+
+/* Matrix / Ledger */
+.s-matrix .split { display: flex; flex-direction: column; height: 100%; gap: 16px; }
+.s-matrix .head { margin-bottom: 16px; }
+.s-matrix .sub { font-size: 18px; color: #4b5563; max-width: 800px; }
+.s-matrix .table { display: grid; grid-template-columns: 0.8fr 1.2fr 1.2fr 0.8fr; border-top: 2px solid #111827; margin-top: 16px; }
+.s-matrix .cell { padding: 12px 16px; border-bottom: 1px solid #e5e7eb; font-size: 15px; display: flex; align-items: center; background: rgba(255,255,255,0.8); }
+.s-matrix .cell ul { margin: 0; padding-left: 16px; font-size: 14px; }
+.s-matrix .cell li { margin-bottom: 4px; }
+.s-matrix .head-row { font-weight: 600; font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 13px; text-transform: uppercase; color: #6b7280; padding-top: 16px; padding-bottom: 16px; background: #fff; }
+.s-matrix .row-label { font-weight: 600; border-right: 1px solid #e5e7eb; background: #f9fafb; }
+.s-matrix .last { border-bottom: none; }
+.s-matrix .pill { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 13px; font-weight: 500; font-family: "DM Mono", "Noto Sans SC", monospace; }
+.s-matrix .pill.yes { background: #dcfce7; color: #166534; }
+.s-matrix .pill.part { background: #fef08a; color: #854d0e; }
+.s-matrix .pill.no { background: #fee2e2; color: #991b1b; }
+.s-matrix .bg-layer { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: url('resources/images/image_w991_h700_Abstract_background_.jpeg') center/cover; opacity: 0.15; filter: grayscale(100%); z-index: -1; }
+
+/* Notice / Detail */
+.s-notice .pre { font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 14px; text-transform: uppercase; color: #2563eb; margin-bottom: 12px; font-weight: 600; }
+.s-notice .grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 24px; }
+.s-notice .col { padding: 20px; border: 1px solid #e5e7eb; background: #fff; border-left: 4px solid #111827; position: relative; }
+.s-notice .col.b { border-left: 4px solid #2563eb; background: #f8fafc; }
+.s-notice .col h3 { font-size: 20px; margin-bottom: 8px; }
+.s-notice .col p, .s-notice .col ul { font-size: 15px; margin-bottom: 8px; }
+
+/* Stats with Image */
+.s-stats .left-col { justify-content: center; gap: 40px; }
+.s-stats .stat { position: relative; border-left: 4px solid #2563eb; padding-left: 20px; }
+.s-stats .big { font-size: 56px; font-weight: 700; line-height: 1; margin-bottom: 8px; color: #111827; letter-spacing: -1px; }
+.s-stats .big small { font-size: 28px; color: #6b7280; }
+
+/* Quote */
+.s-quote .panel { margin: auto; max-width: 900px; position: relative; padding: 48px; background: #fff; border: 1px solid #e5e7eb; box-shadow: 8px 8px 0 #f3f4f6; }
+.s-quote .qmark { font-family: "Space Grotesk", sans-serif; font-size: 120px; color: #fef08a; position: absolute; top: -10px; left: 20px; line-height: 1; z-index: 0; }
+.s-quote blockquote { font-size: 28px; font-weight: 500; line-height: 1.5; position: relative; z-index: 10; margin: 0 0 32px 0; }
+.s-quote .who { font-size: 18px; font-weight: 600; display: flex; flex-direction: column; }
+.s-quote .who small { font-weight: 400; color: #6b7280; font-size: 14px; margin-top: 4px; }
+
+/* Flow / Process */
+.s-process .left-col { padding-top: 24px; }
+.s-process .head { margin-bottom: 32px; }
+.s-process .flow { display: flex; flex-direction: column; gap: 12px; }
+.s-process .node { background: #fff; padding: 16px 20px; border: 1px solid #e5e7eb; display: flex; align-items: center; gap: 16px; border-left: 4px solid #111827;}
+.s-process .node .n { width: 32px; height: 32px; flex-shrink:0; border-radius: 50%; background: #111827; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-family: "DM Mono", monospace; font-size: 14px; }
+.s-process .node-text h3 { font-size: 18px; margin: 0; }
+.s-process .node-text p { font-size: 14px; margin: 0; color: #4b5563; }
+
+/* CTA */
+.s-cta .super { font-family: "DM Mono", "Noto Sans SC", monospace; font-size: 15px; text-transform: uppercase; color: #2563eb; margin-bottom: 20px; font-weight: 600; }
+.s-cta .step { display: flex; gap: 16px; margin-bottom: 24px; }
+.s-cta .step .n { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; border: 2px solid #111827; display: flex; align-items: center; justify-content: center; font-weight: 600; font-family: "DM Mono", monospace; font-size: 15px; }
+.s-cta h4 { font-size: 18px; font-weight: 600; margin: 0 0 4px 0; }
+
+</style>
+
+
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="pin" viewBox="0 0 360 110">
+      <g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M312 38 C 296 32, 290 50, 304 58 C 320 66, 340 60, 342 44 C 344 28, 322 18, 300 24"></path>
+        <path d="M300 24 C 240 14, 140 14, 70 30"></path>
+        <path d="M312 56 C 250 78, 150 82, 80 70"></path>
+        <ellipse cx="58" cy="50" rx="24" ry="14"></ellipse>
+      </g>
+    </symbol>
+    <symbol id="pin-open" viewBox="0 0 360 130">
+      <g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M312 48 C 296 42, 290 60, 304 68 C 320 76, 340 70, 342 54 C 344 38, 322 28, 300 34"></path>
+        <path d="M300 34 C 240 24, 140 24, 70 40"></path>
+        <path d="M312 66 C 250 90, 150 96, 80 86 L 24 78 L 38 70 M24 78 L 38 88"></path>
+        <ellipse cx="82" cy="32" rx="22" ry="12" transform="rotate(-18 82 32)"></ellipse>
+      </g>
+    </symbol>
+    <symbol id="arr" viewBox="0 0 32 32">
+      <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 16 H26 M19 9 L26 16 L19 23"></path>
+      </g>
+    </symbol>
+    <symbol id="mark" viewBox="0 0 32 16">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="26" cy="8" r="5"></circle>
+        <path d="M21 8 H 6 M6 5 L 3 8 L 6 11"></path>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<nav class="nav-dots"></nav>
+
+<!-- ================= 01 COVER ================= -->
+<section class="slide s-cover">
+  <div class="slide-inner">
+    <div class="left-pane">
+        <svg class="pin-1" viewBox="0 0 360 110"><use href="#pin"></use></svg>
+        <div class="super reveal" contenteditable="true">实地考察准备与投资分析</div>
+        <h1 class="reveal" contenteditable="true">NEXAI<br><em>路演纪要.</em></h1>
+        <div class="row reveal">
+          <div class="who" contenteditable="true">分析与提炼 <span class="underline-thin">Jeson Wang</span>
+            <small contenteditable="true">内部汇报 · 2026年5月</small>
+          </div>
+          <div class="date" contenteditable="true">13 · V · 2026</div>
+        </div>
+        <div class="handwritten reveal"><br></div>
+    </div>
+    <div class="right-pane reveal"></div>
+  </div>
+</section>
+
+<!-- ================= THEME I: 汇报大纲 ================= -->
+<section class="slide s-sec ink">
+  <div class="slide-inner" style="background: url('resources/images/image_w3593_h1960_Data_Center_Cool_Blu.jpeg')">
+    <div class="overlay"></div>
+    <div class="content-wrapper">
+        <div class="marker reveal" contenteditable="true">PHASE I - 设备 / Device</div>
+        <h2 class="reveal" contenteditable="true">汇报大纲<br><em>目录概览</em></h2>
+    </div>
+  </div>
+</section>
+
+<!-- 02 AGENDA -->
+<section class="slide s-agenda">
+  <div class="slide-inner">
+    <div class="top reveal">
+      <span class="lockup"><svg><use href="#mark"></use></svg> 汇报大纲</span>
+      <span class="meta"><span contenteditable="true">内部会议</span><span contenteditable="true">Phase I</span></span>
+    </div>
+    <div class="split reveal">
+      <div class="left-col">
+        <h2 contenteditable="true">目录<br><em>概览.</em></h2>
+        <div class="list">
+          <div class="row-item">
+            <span class="num" contenteditable="true">01</span>
+            <span class="lab" contenteditable="true">核心叙事与壁垒</span>
+            <span class="meta-label" contenteditable="true">技术定位</span>
+          </div>
+          <div class="row-item">
+            <span class="num" contenteditable="true">02</span>
+            <span class="lab" contenteditable="true">竞争对手拆解</span>
+            <span class="meta-label" contenteditable="true">市场格局</span>
+          </div>
+          <div class="row-item">
+            <span class="num" contenteditable="true">03</span>
+            <span class="lab" contenteditable="true">生态与供应链</span>
+            <span class="meta-label" contenteditable="true">落地风险</span>
+          </div>
+          <div class="row-item">
+            <span class="num" contenteditable="true">04</span>
+            <span class="lab" contenteditable="true">实地参访重点</span>
+            <span class="meta-label" contenteditable="true">问题清单</span>
+          </div>
+        </div>
+      </div>
+      <div class="right-col image-filled">
+        <div class="image-wrapper">
+          <img src="resources/images/image_w1749_h980_Data_Center_Server_R.jpeg" alt="Data Center Racks" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%25\' height=\'100%25\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%23e5e7eb\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%239ca3af\' font-family=\'sans-serif\' font-size=\'24px\'%3EImage Placeholder%3C/text%3E%3C/svg%3E';">
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span contenteditable="true">NEXAI 分析报告</span><span contenteditable="true">02 / 12</span></div>
+  </div>
+</section>
+
+<!-- ================= THEME II: 核心叙事 ================= -->
+<section class="slide s-sec ink">
+  <div class="slide-inner" style="background: url('resources/images/image_w1376_h768_cover_chip.png')">
+    <div class="overlay"></div>
+    <div class="content-wrapper">
+        <div class="marker reveal" contenteditable="true">PHASE II - 设备 / Device</div>
+        <h2 class="reveal" contenteditable="true">核心叙事<br><em>验证技术定位</em></h2>
+    </div>
+  </div>
+</section>
+
+<!-- 03 NOTES: CORE NARRATIVE -->
+<section class="slide s-notes">
+  <div class="slide-inner">
+    <div class="top reveal">
+      <span class="lockup"><svg><use href="#mark"></use></svg> 核心叙事验证</span>
+      <span class="meta"><span contenteditable="true">逻辑梳理</span><span contenteditable="true">Phase II</span></span>
+    </div>
+    <div class="split reveal">
+      <div class="left-col">
+        <h2 contenteditable="true">技术定位与 <em>需求匹配.</em></h2>
+        <div class="sub" contenteditable="true">避开与博通旗舰产品的直接竞争，满足国内政企云的性价比需求，这是项目最大的逻辑支点。</div>
+        <div class="grid">
+          <div class="card">
+            <span class="num" contenteditable="true">Point · 01</span>
+            <h3 contenteditable="true">25.6T 甜点市场</h3>
+            <p contenteditable="true">比51.2Tbps更具性价比，符合中国智算中心（非巨头）实际购买力。</p>
+          </div>
+          <div class="card">
+            <span class="num" contenteditable="true">Point · 02</span>
+            <h3 contenteditable="true">博通XGS 完整团队</h3>
+            <p contenteditable="true">VP级核心降薪创业，团队完整性是最大的确定性。</p>
+          </div>
+          <div class="card">
+            <span class="num" contenteditable="true">Point · 03</span>
+            <h3 contenteditable="true">350mm² 物理挑战</h3>
+            <p contenteditable="true">在6nm工艺下实现大芯片面临极大物理挑战，良率可能显著下降。</p>
+          </div>
+        </div>
+      </div>
+      <div class="right-col image-filled">
+        <div class="image-wrapper">
+          <img src="resources/images/image_w980_h980_server_rack_with_glo.png" alt="Server Blueprint" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%25\' height=\'100%25\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%23e5e7eb\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%239ca3af\' font-family=\'sans-serif\' font-size=\'24px\'%3EImage Placeholder%3C/text%3E%3C/svg%3E';">
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span contenteditable="true">NEXAI 分析报告</span><span contenteditable="true">04 / 12</span></div>
+  </div>
+</section>
+
+<!-- ================= THEME III: 竞争格局 ================= -->
+<section class="slide s-sec ink">
+  <div class="slide-inner" style="background: url('resources/images/image_w1388_h980_Abstract_technology_.jpeg')">
+    <div class="overlay"></div>
+    <div class="content-wrapper">
+        <div class="marker reveal" contenteditable="true">PHASE III - 软件 / Software</div>
+        <h2 class="reveal" contenteditable="true">竞争格局<br><em>对手拆解与软件生态</em></h2>
+    </div>
+  </div>
+</section>
+
+<!-- 05 MATRIX: COMPETITORS -->
+<section class="slide s-matrix">
+  <div class="slide-inner">
+    <div class="bg-layer"></div>
+    <div class="top reveal">
+      <span class="lockup"><svg><use href="#mark"></use></svg> 竞争对手拆解</span>
+      <span class="meta"><span contenteditable="true">核心指控</span><span contenteditable="true">Phase III</span></span>
+    </div>
+    <div class="split reveal">
+      <div class="head">
+        <h2 contenteditable="true">技术指控与 <em>验证难点.</em></h2>
+        <div class="sub" contenteditable="true">NEXAI对竞品的分析非常老练，但多缺乏公开数据支持，这是参访必须核实的重点。</div>
+      </div>
+      <div class="table">
+        <div class="cell head-row" contenteditable="true">竞争对手</div>
+        <div class="cell head-row" contenteditable="true">NEXAI 的指控要点</div>
+        <div class="cell head-row" contenteditable="true">验证难点与风险</div>
+        <div class="cell head-row" contenteditable="true">验证级别</div>
+
+        <div class="cell row-label" contenteditable="true">盛科通信</div>
+        <div class="cell"><ul><li contenteditable="true">架构落后(Doppler)</li><li contenteditable="true">参数虚标(25.6T但Buffer仅20M)</li><li contenteditable="true">治理问题(创始团队退出)</li></ul></div>
+        <div class="cell"><ul><li contenteditable="true">Doppler无明确定义</li><li contenteditable="true">Buffer无公开数据</li><li contenteditable="true">紫光持股存利益冲突</li></ul></div>
+        <div class="cell"><span class="pill no" contenteditable="true">High Risk</span></div>
+
+        <div class="cell row-label" contenteditable="true">云河</div>
+        <div class="cell"><ul><li contenteditable="true">技术来源存疑(买联发科线)</li><li contenteditable="true">团队断层(CTO久未做芯片)</li><li contenteditable="true">仅支持800G无缘CPO</li></ul></div>
+        <div class="cell"><ul><li contenteditable="true">缺乏直接证据</li><li contenteditable="true">未进核心供应链侧面印证</li><li contenteditable="true">MTK未见交换产品线</li></ul></div>
+        <div class="cell"><span class="pill part" contenteditable="true">Medium</span></div>
+
+        <div class="cell row-label last" contenteditable="true">华为/中兴</div>
+        <div class="cell last"><ul><li contenteditable="true">非市场参与者(自研自用)</li><li contenteditable="true">受制裁影响</li><li contenteditable="true">供应链不稳定</li></ul></div>
+        <div class="cell last"><ul><li contenteditable="true">中兴未见限制且小批商用</li><li contenteditable="true">对第三方市场有影响</li></ul></div>
+        <div class="cell last"><span class="pill yes" contenteditable="true">Low Risk</span></div>
+      </div>
+    </div>
+    <div class="footer"><span contenteditable="true">NEXAI 分析报告</span><span contenteditable="true">06 / 12</span></div>
+  </div>
+</section>
+
+<!-- 06 NOTICE: P4 SDK -->
+<section class="slide s-notice">
+  <div class="slide-inner">
+    <div class="top reveal">
+      <span class="lockup"><svg><use href="#mark"></use></svg> 软件生态</span>
+      <span class="meta"><span contenteditable="true">壁垒剖析</span><span contenteditable="true">Phase III</span></span>
+    </div>
+    <div class="split reveal">
+      <div class="left-col">
+        <h2 contenteditable="true">P4可编程SDK的 <em>双刃剑效应.</em></h2>
+        <p contenteditable="true">是差异化竞争核心优势，但也可能成为客户采纳的“拦路虎”。</p>
+        <div class="grid">
+          <div class="col">
+            <h3 contenteditable="true">编程挑战</h3>
+            <p contenteditable="true">技术门槛极高，生态建设难。学习曲线陡峭，导致客户难以独立上手。</p>
+          </div>
+          <div class="col b">
+            <h3 contenteditable="true">成熟度与支持体系</h3>
+            <p contenteditable="true">工具链必须完整（编译器、模拟器等）。需要保姆级的技术文档和培训支持。</p>
+          </div>
+        </div>
+      </div>
+      <div class="right-col image-filled">
+        <div class="image-wrapper">
+          <img src="resources/images/image_w1000_h700_Photo_Stock_Software.jpeg" alt="Software SDK" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%25\' height=\'100%25\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%23e5e7eb\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%239ca3af\' font-family=\'sans-serif\' font-size=\'24px\'%3EImage Placeholder%3C/text%3E%3C/svg%3E';">
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span contenteditable="true">NEXAI 分析报告</span><span contenteditable="true">07 / 12</span></div>
+  </div>
+</section>
+
+<!-- ================= THEME IV: 供应链 ================= -->
+<section class="slide s-sec ink">
+  <div class="slide-inner" style="background: url('resources/images/image_w1920_h865_Why_Is_It_Essential_.webp')">
+    <div class="overlay"></div>
+    <div class="content-wrapper">
+        <div class="marker reveal" contenteditable="true">PHASE IV - 供应链 / Supply Chain</div>
+        <h2 class="reveal" contenteditable="true">供应链与落地<br><em>大尺寸芯片流片与防范</em></h2>
+    </div>
+  </div>
+</section>
+
+<!-- 07 STATS: SUPPLY CHAIN & CLIENTS -->
+<section class="slide s-stats">
+  <div class="slide-inner">
+    <div class="top reveal">
+      <span class="lockup"><svg><use href="#mark"></use></svg> 供应链与客户</span>
+      <span class="meta"><span contenteditable="true">落地保障</span><span contenteditable="true">Phase IV</span></span>
+    </div>
+    <div class="split reveal">
+      <div class="left-col">
+          <h2 contenteditable="true">流片与供应链的<br><em>关键指标.</em></h2>
+          <div class="stat">
+            <div class="big" contenteditable="true">350<small>mm²</small></div>
+            <h3 contenteditable="true">6nm大芯片实现风险</h3>
+            <p contenteditable="true">流片案例少。需验证DTCO技术的应用及热密度仿真数据。</p>
+          </div>
+          <div class="stat">
+            <div class="big" contenteditable="true">70<small>%</small></div>
+            <h3 contenteditable="true">设备商份额集中度</h3>
+            <p contenteditable="true">华为与新华三占据近70%交换机市场。需核实所谓“前三大”身份。</p>
+          </div>
+      </div>
+      <div class="right-col image-filled">
+          <div class="image-wrapper">
+              <img src="resources/images/image_w1080_h675_What_Are_Semiconduct.jpeg" alt="Semiconductor Cleanroom" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%25\' height=\'100%25\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%23e5e7eb\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%239ca3af\' font-family=\'sans-serif\' font-size=\'24px\'%3EImage Placeholder%3C/text%3E%3C/svg%3E';">
+          </div>
+      </div>
+    </div>
+    <div class="footer"><span contenteditable="true">NEXAI 分析报告</span><span contenteditable="true">09 / 12</span></div>
+  </div>
+</section>
+
+<!-- ================= THEME V: 投资评级 ================= -->
+<section class="slide s-sec ink">
+  <div class="slide-inner" style="background: url('resources/images/image_w938_h360_Business_Images_–_Br.jpeg')">
+    <div class="overlay"></div>
+    <div class="content-wrapper">
+        <div class="marker reveal" contenteditable="true">PHASE V - 参访验证 / Verification</div>
+        <h2 class="reveal" contenteditable="true">投资评级<br><em>价值重估与风险定性</em></h2>
+    </div>
+  </div>
+</section>
+
+<!-- 08 QUOTE: INVESTMENT THESIS -->
+<section class="slide s-quote">
+  <div class="slide-inner">
+    <div class="top reveal">
+      <span class="lockup"><svg><use href="#mark"></use></svg> 投资评级</span>
+      <span class="meta"><span contenteditable="true">总体判断</span><span contenteditable="true">Phase V</span></span>
+    </div>
+    <div class="split reveal">
+      <div class="left-col" style="justify-content:center;">
+        <div class="panel">
+          <div class="qmark">"</div>
+          <div>
+            <blockquote contenteditable="true">NEXAI确实是国内目前最有希望打破僵局的独立第三方交换芯片厂商之一。定位精准、团队稀缺，但 <em>物理实现风险极高</em>。</blockquote>
+            <div class="who" contenteditable="true">投资价值重估
+              <small contenteditable="true">High Risk, High Potential (高风险、高潜力)</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="right-col image-filled">
+        <div class="image-wrapper">
+          <img src="resources/images/image_w740_h740_Business_Photos_-_Do.jpeg" alt="Business Investment" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%25\' height=\'100%25\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%23e5e7eb\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%239ca3af\' font-family=\'sans-serif\' font-size=\'24px\'%3EImage Placeholder%3C/text%3E%3C/svg%3E';">
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span contenteditable="true">NEXAI 分析报告</span><span contenteditable="true">11 / 12</span></div>
+  </div>
+</section>
+
+<!-- ================= THEME VI: 实地考察 ================= -->
+<section class="slide s-sec ink">
+  <div class="slide-inner" style="background: url('resources/images/image_w800_h533_Handshake_Images___F.jpeg')">
+    <div class="overlay"></div>
+    <div class="content-wrapper">
+        <div class="marker reveal" contenteditable="true">PHASE VI - 参访验证 / Verification</div>
+        <h2 class="reveal" contenteditable="true">实地考察<br><em>问题清单与验证路径</em></h2>
+    </div>
+  </div>
+</section>
+
+<!-- 09 PROCESS: FIELD VISIT -->
+<section class="slide s-process">
+  <div class="slide-inner">
+    <div class="top reveal">
+      <span class="lockup"><svg><use href="#mark"></use></svg> 参访路径</span>
+      <span class="meta"><span contenteditable="true">行动建议</span><span contenteditable="true">Phase VI</span></span>
+    </div>
+    <div class="split reveal">
+      <div class="left-col">
+        <div class="head">
+          <h2 contenteditable="true">实地参访的<br><em>五个核心验证环.</em></h2>
+          <div class="sub" contenteditable="true">将PPT上的参数还原为商业与工程的真实细节。</div>
+        </div>
+        <div class="flow">
+          <div class="node">
+            <div class="n">1</div>
+            <div class="node-text">
+              <h3 contenteditable="true">技术验证</h3><p contenteditable="true">确认功耗、热密度及台积电良率预测，定性物理可行性。</p>
+            </div>
+          </div>
+          <div class="node">
+            <div class="n">2</div>
+            <div class="node-text">
+              <h3 contenteditable="true">生态测试</h3><p contenteditable="true">考察P4 SDK完整功能及案例，评估开发门槛。</p>
+            </div>
+          </div>
+          <div class="node">
+            <div class="n">3</div>
+            <div class="node-text">
+              <h3 contenteditable="true">客户与竞品</h3><p contenteditable="true">核实"前三大"身份；要求提供指控竞品的实测数据支撑。</p>
+            </div>
+          </div>
+          <div class="node">
+            <div class="n">4</div>
+            <div class="node-text">
+              <h3 contenteditable="true">供应链</h3><p contenteditable="true">审查多源采购策略及台积电长协，评估断供防范。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="right-col image-filled">
+        <div class="image-wrapper">
+          <img src="resources/images/image_w2940_h1960_Team,_review_and_mee.jpeg" alt="Field Visit / Verification" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%25\' height=\'100%25\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%23e5e7eb\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%239ca3af\' font-family=\'sans-serif\' font-size=\'24px\'%3EImage Placeholder%3C/text%3E%3C/svg%3E';">
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span contenteditable="true">NEXAI 分析报告</span><span contenteditable="true">12 / 12</span></div>
+  </div>
+</section>
+
+<!-- 10 CTA: QUESTIONS -->
+<section class="slide s-cta">
+  <div class="slide-inner">
+    <div class="top reveal">
+      <span class="lockup"><svg><use href="#mark"></use></svg> 问题清单 (Q&amp;A)</span>
+      <span class="meta"><span contenteditable="true">提问准备</span><span contenteditable="true">Phase VI</span></span>
+    </div>
+    <div class="split reveal">
+      <div class="left-col">
+        <div class="super" contenteditable="true">Action Items</div>
+        <h2 contenteditable="true">核心提问<br><em>火力点.</em></h2>
+        <p contenteditable="true" style="max-width:400px;">围绕高风险区域，直击核心数据与证据链。避免泛泛而谈，要求出示测试报告或第三方认证。</p>
+        <div class="image-wrapper" style="margin-top: 24px; max-height: 200px;">
+          <img src="resources/images/image_w480_h360_How_To_Give_The_Best.jpeg" alt="Meeting Room Q&amp;A" style="object-position: center 20%;" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%25\' height=\'100%25\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%23e5e7eb\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%239ca3af\' font-family=\'sans-serif\' font-size=\'24px\'%3EImage Placeholder%3C/text%3E%3C/svg%3E';">
+        </div>
+      </div>
+      <div class="right-col">
+        <div class="step" style="margin-top: 40px;">
+          <div class="n">1</div>
+          <div>
+            <h4 contenteditable="true">技术与工艺</h4>
+            <p contenteditable="true">“350mm²在6nm下的良率预测和成本分析如何？DTCO技术具体优化了哪些PPA指标？”</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="n">2</div>
+          <div>
+            <h4 contenteditable="true">SDK与客户</h4>
+            <p contenteditable="true">“使用SDK是否需从零写代码？'前三大'具体是哪家，能否看意向书？”</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="n">3</div>
+          <div>
+            <h4 contenteditable="true">竞争与供应链</h4>
+            <p contenteditable="true">“指控盛科20M Buffer是否有实测来源？除台积电外是否有备用代工厂和长协？”</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span contenteditable="true">NEXAI 分析报告</span><span contenteditable="true">Q&amp;A</span></div>
+  </div>
+</section>
+
+<!-- Keyboard Hint -->
+<div class="keyboard-hint">使用 ↑↓ 方向键翻页</div>
+
+<script>
+class SlidePresentation {
+    constructor() {
+        this.slides = document.querySelectorAll('.slide');
+        this.dots = document.querySelector('.nav-dots');
+        this.current = 0;
+        this.setupObserver();
+        this.setupKeyboard();
+        this.setupDots();
+        this.hideHintOnScroll();
+    }
+    setupObserver() {
+        const obs = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.classList.add('visible');
+                    this.current = [...this.slides].indexOf(e.target);
+                    this.updateDots();
+                }
+            });
+        }, { threshold: 0.5 });
+        this.slides.forEach(s => obs.observe(s));
+    }
+    setupKeyboard() {
+        window.addEventListener('keydown', e => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault(); this.go(this.current + 1);
+            } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                e.preventDefault(); this.go(this.current - 1);
+            }
+        });
+    }
+    setupDots() {
+        this.slides.forEach((s, i) => {
+            const dot = document.createElement('div');
+            dot.className = 'dot';
+            dot.onclick = () => this.go(i);
+            this.dots.appendChild(dot);
+        });
+        this.updateDots();
+    }
+    updateDots() {
+        this.dots.querySelectorAll('.dot').forEach((d, i) => {
+            d.classList.toggle('active', i === this.current);
+        });
+    }
+    go(i) {
+        if (i >= 0 && i < this.slides.length) {
+            this.slides[i].scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+    hideHintOnScroll() {
+        const hint = document.querySelector('.keyboard-hint');
+        if (!hint) return;
+        let hidden = false;
+        window.addEventListener('scroll', () => {
+            if (!hidden && window.scrollY > 50) {
+                hint.style.opacity = '0';
+                hidden = true;
+            }
+        });
+    }
+}
+class ScaleController {
+    constructor(refWidth = 1280, refHeight = 720) {
+        this.refW = refWidth;
+        this.refH = refHeight;
+        this.inners = document.querySelectorAll('.slide-inner');
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+    }
+    isMobile() { return window.innerWidth < 768; }
+    resize() {
+        if (this.isMobile()) {
+            this.inners.forEach(inner => { inner.style.transform = ''; });
+            return;
+        }
+        const s = Math.min(window.innerWidth / this.refW, window.innerHeight / this.refH);
+        this.inners.forEach(inner => { inner.style.transform = `scale(${s})`; });
+    }
+}
+new SlidePresentation();
+new ScaleController();
+</script>
+
+
+"""
+
+with open('/home/user/workspace/nexai-roadshow-analysis.html', 'w') as f:
+    f.write(html_template)
+</body></html>
